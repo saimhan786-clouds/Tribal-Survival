@@ -306,7 +306,7 @@
       const tree=new THREE.Group();
 
       const trunk=new THREE.Mesh(
-        new CylinderGeometry(0.25,0.38,3,8),
+        new THREE.CylinderGeometry(0.25,0.38,3,8),
         trunkMat
       );
       trunk.position.y=1.5;
@@ -376,7 +376,7 @@
     const dark=new THREE.MeshStandardMaterial({color:0x26352a});
 
     const body=new THREE.Mesh(
-      new CapsuleGeometry(0.38,0.75,4,8),
+      new THREE.CapsuleGeometry(0.38,0.75,4,8)
       clothes
     );
     body.position.y=1.1;
@@ -394,7 +394,7 @@
     const legs=[];
     for(let i=0;i<2;i++){
       const leg=new THREE.Mesh(
-        new CylinderGeometry(0.13,0.15,0.7,8),
+        new THREE.CylinderGeometry(0.13,0.15,0.7,8)
         dark
       );
       leg.position.set(i===0?-0.17:0.17,0.38,0);
