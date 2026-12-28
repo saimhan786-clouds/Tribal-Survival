@@ -375,28 +375,26 @@
     const clothes=new THREE.MeshStandardMaterial({color:0x3f6446});
     const dark=new THREE.MeshStandardMaterial({color:0x26352a});
 
-    const body=new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.38,0.75,4,8)
-      clothes
-    );
+  const body=new THREE.Mesh(
+   new THREE.CapsuleGeometry(0.38,0.75,4,8),
+   clothes
+   );
     body.position.y=1.1;
     body.castShadow=true;
     player.add(body);
 
     const head=new THREE.Mesh(
-      new SphereGeometry(0.3,16,16),
+      new THREE.SphereGeometry(0.3,16,16),
       skin
     );
     head.position.y=1.9;
-    head.castShadow=true;
-    player.add(head);
-
-    const legs=[];
-    for(let i=0;i<2;i++){
-      const leg=new THREE.Mesh(
-        new THREE.CylinderGeometry(0.13,0.15,0.7,8)
-        dark
-      );
+    head.castShadow=true
+  player.add(head);
+    
+  const leg=new THREE.Mesh(
+    new THREE.CylinderGeometry(0.13,0.15,0.7,8),
+     dark
+ );
       leg.position.set(i===0?-0.17:0.17,0.38,0);
       leg.castShadow=true;
       player.add(leg);
