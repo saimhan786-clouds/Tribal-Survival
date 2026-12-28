@@ -1,478 +1,219 @@
+from pathlib import Path
+p = Path("/mnt/data/tribal-survival-upgraded.html")
+s = p.read_text(encoding="utf-8")
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#071510">
-<title>Tribal Survival 3D | Open World Survival</title>
-<meta name="description" content="Explore a beautiful 3D survival island, collect wood and stone, explore nature and survive in Tribal Survival 3D.">
+# Add chat and held-item styles.
+s = s.replace(
+"#error{display:none;color:#ffb8ad;max-width:560px;margin:20px auto;line-height:1.5}",
+"""#error{display:none;color:#ffb8ad;max-width:560px;margin:20px auto;line-height:1.5}
+#chatPanel{display:none;position:fixed;z-index:18;right:18px;top:78px;width:min(340px,calc(100vw - 36px));height: min(430px,62vh);background:rgba(7,16,11,.94);border:1px solid #ffffff30;border-radius:12px;backdrop-filter:blur(12px);padding:12px;pointer-events:auto;flex-direction:column;gap:10px}
+#chatHead{display:flex;justify-content:space-between;align-items:center;font-weight:900}
+#chatMessages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:7px;font-size:12px;color:#e4eee1}
+.chat-line{padding:7px 9px;background:#ffffff0d;border-radius:7px;overflow-wrap:anywhere}
+.chat-line b{color:#b9f19c;margin-right:5px}
+#chatForm{display:flex;gap:6px}
+#chatInput{min-width:0;flex:1;padding:10px;border-radius:7px;border:1px solid #ffffff25;background:#101d15;color:white;outline:none}
+#chatSend{padding:9px 12px}
+#chatHint{font-size:10px;color:#a9b9a7}
+#heldHint{position:absolute;bottom:54px;right:20px;padding:7px 10px;border-radius:7px;background:#07100dbb;font-size:11px;color:#e9f2e5}
+""")
+# HUD hint update
+s = s.replace(
+'<div id="help">WASD MOVE · M MAP · I INVENTORY · B BUILD · E / F COLLECT · SPACE JUMP · SHIFT RUN</div>',
+'<div id="help">WASD MOVE · M MAP · I INVENTORY · B BUILD · E/F COLLECT · ENTER CHAT · 1-3 EQUIP · 4 EAT</div><div id="heldHint">1 AWM · 2 STONE · 3 MEAT</div>'
+)
+# Add chat panel after HUD
+needle = '</div>\n\n<div class="overlay" id="inventory">'
+chat_html = """</div>
 
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{overflow:hidden;background:#071510;color:white;font-family:Arial,sans-serif}
-#game{position:fixed;inset:0}
-canvas{display:block}
-.screen{position:fixed;inset:0;display:grid;place-items:center;background:#071510;z-index:20;text-align:center}
-#loading h1{font-size:clamp(30px,6vw,65px);color:#a8f58b;letter-spacing:5px}
-#loading p{margin-top:15px;color:#bdcbbb}
-#start{display:none;background:linear-gradient(#07151088,#071510ee),radial-gradient(ellipse at center,#376c40,#071510)}
-#start h1{font-size:clamp(38px,7vw,78px);letter-spacing:4px;text-shadow:0 5px 25px #000}
-#start h1 span{color:#a8f58b}
-#start p{margin:18px 0 28px;color:#d1ded1;letter-spacing:3px}
-button{border:0;padding:16px 36px;border-radius:8px;background:#a8f58b;color:#10200e;font-weight:bold;font-size:15px;cursor:pointer;transition:.2s}
-button:hover{background:white;transform:scale(1.04)}
-#hud{display:none;position:fixed;inset:0;padding:20px;pointer-events:none}
-.logo{font-size:22px;font-weight:900;letter-spacing:2px;color:#c5ff9b;text-shadow:0 2px 10px #000}
-.stats{margin-top:15px;width:190px;padding:14px;border:1px solid #ffffff35;border-radius:12px;background:#071510bb;backdrop-filter:blur(10px)}
-.stat{margin:10px 0;font-size:12px;color:#e0e9df}
-.bar{height:7px;margin-top:5px;border-radius:10px;background:#ffffff22;overflow:hidden}
-.fill{height:100%;width:100%;background:#8be477;transition:width .15s}
-#center{position:absolute;top:50%;left:50%;width:6px;height:6px;background:white;border-radius:50%;box-shadow:0 0 5px black;transform:translate(-50%,-50%)}
-#help{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#071510c9;border:1px solid #ffffff30;border-radius:10px;padding:12px 18px;color:#e0e9df;font-size:12px;white-space:nowrap}
-#message{position:absolute;top:25%;left:50%;transform:translateX(-50%);background:#071510dd;padding:12px 20px;border-radius:8px;display:none;white-space:nowrap}
-#error{display:none;color:#ffb5a9;max-width:500px;padding:20px;line-height:1.6}
-@media(max-width:600px){#hud{padding:12px}.stats{width:155px}#help{font-size:9px;padding:10px 12px}}
-</style>
-</head>
-
-<body>
-<div id="game"></div>
-
-<div id="loading" class="screen">
-  <div>
-    <h1>TRIBAL SURVIVAL</h1>
-    <p id="loadingText">Preparing your island...</p>
-    <div id="error"></div>
-  </div>
+<div id="chatPanel">
+ <div id="chatHead"><span>💬 WORLD CHAT</span><button id="chatClose" class="close-btn">✕</button></div>
+ <div id="chatMessages"><div class="chat-line"><b>System</b>Welcome! Press Enter to chat.</div></div>
+ <form id="chatForm"><input id="chatInput" maxlength="180" autocomplete="off" placeholder="Write a message..."><button id="chatSend" class="primary" type="submit">SEND</button></form>
+ <div id="chatHint">Enter opens chat · Enter sends message · Esc closes chat</div>
 </div>
 
-<div id="start" class="screen">
-  <div>
-    <h1>TRIBAL <span>SURVIVAL</span></h1>
-    <p>EXPLORE • SURVIVE • BUILD</p>
-    <button id="play">ENTER THE ISLAND</button>
-  </div>
-</div>
-
-<div id="hud">
-  <div class="logo">TRIBAL SURVIVAL</div>
-  <div class="stats">
-    <div class="stat">❤️ HEALTH <div class="bar"><div class="fill" id="health"></div></div></div>
-    <div class="stat">🍖 HUNGER <div class="bar"><div class="fill" id="hunger"></div></div></div>
-    <div class="stat">⚡ STAMINA <div class="bar"><div class="fill" id="stamina"></div></div></div>
-    <div class="stat">🪵 WOOD: <span id="wood">0</span></div>
-    <div class="stat">🪨 STONE: <span id="stone">0</span></div>
-  </div>
-  <div id="center"></div>
-  <div id="message"></div>
-  <div id="help">W A S D — MOVE | SPACE — JUMP | SHIFT — RUN | E — COLLECT | ESC — RELEASE MOUSE</div>
-</div>
-
-<script type="module">
-(async function(){
-try{
-const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91c9d8);
-scene.fog = new THREE.Fog(0x91c9d8,35,110);
-
-const camera = new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,250);
-
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
-document.getElementById('game').appendChild(renderer.domElement);
-
-// LIGHTS
-scene.add(new THREE.HemisphereLight(0xd8f0ff,0x42552a,2));
-
-const sun=new THREE.DirectionalLight(0xffedc4,3);
-sun.position.set(25,40,20);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-sun.shadow.camera.left=-45;
-sun.shadow.camera.right=45;
-sun.shadow.camera.top=45;
-sun.shadow.camera.bottom=-45;
-scene.add(sun);
-
-// MATERIALS
-const grassMat=new THREE.MeshStandardMaterial({color:0x477d38,roughness:1});
-const sandMat=new THREE.MeshStandardMaterial({color:0xd6bd82,roughness:1});
-const waterMat=new THREE.MeshStandardMaterial({color:0x168da8,roughness:0.3,metalness:0.15});
-
-// OCEAN
-const water=new THREE.Mesh(new THREE.PlaneGeometry(240,240),waterMat);
-water.rotation.x=-Math.PI/2;
-water.position.y=-0.5;
-scene.add(water);
-
-// ISLAND
-// NATURAL OPEN WORLD TERRAIN
-
-const terrainGeometry = new THREE.PlaneGeometry(75, 75, 120, 120);
-
-const positions = terrainGeometry.attributes.position;
-
-for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i);
-    const y = positions.getY(i);
-
-    const hills =
-        Math.sin(x * 0.12) * 1.8 +
-        Math.cos(y * 0.15) * 1.5 +
-        Math.sin((x + y) * 0.09) * 1.2;
-
-    const distance = Math.sqrt(x * x + y * y);
-    const centerFlat = Math.max(0, 1 - distance / 18);
-
-    positions.setZ(i, hills * (1 - centerFlat));
-}
-
-terrainGeometry.computeVertexNormals();
-
-const terrainMaterial = new THREE.MeshStandardMaterial({
-    color: 0x527d3d,
-    roughness: 1
-});
-
-const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
-
-terrain.rotation.x = -Math.PI / 2;
-terrain.position.y = 1;
-terrain.receiveShadow = true;
-
-scene.add(terrain);
-
-// TREES
-const trees=[];
-const trunkMat=new THREE.MeshStandardMaterial({color:0x76502e});
-const leafMat=new THREE.MeshStandardMaterial({color:0x225b31});
-const leafMat2=new THREE.MeshStandardMaterial({color:0x397d40});
-
-function makeTree(x,z){
-const tree=new THREE.Group();
-
-const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.38,3,8),trunkMat);
-trunk.position.y=1.5;
-trunk.castShadow=true;
-tree.add(trunk);
-
-for(let i=0;i<3;i++){
-const leaves=new THREE.Mesh(
-new THREE.ConeGeometry(1.8-i*0.28,3.2,8),
-i===1?leafMat2:leafMat
-);
-leaves.position.y=3.1+i*0.65;
-leaves.castShadow=true;
-tree.add(leaves);
-}
-
-tree.position.set(x,1,z);
-tree.userData.resource='wood';
-tree.userData.amount=5;
-scene.add(tree);
-trees.push(tree);
-}
-
-// ROCKS
-const rocks=[];
-const rockMat=new THREE.MeshStandardMaterial({color:0x777d7c,roughness:1});
-
-function makeRock(x,z){
-const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.15,1),rockMat);
-rock.position.set(x,1.3,z);
-rock.scale.set(1.3,0.85,1);
-rock.rotation.set(Math.random(),Math.random(),Math.random());
-rock.castShadow=true;
-rock.userData.resource='stone';
-rock.userData.amount=3;
-scene.add(rock);
-rocks.push(rock);
-}
-
-function randomPosition(min,max){
-return Math.random()*(max-min)+min;
-}
-
-for(let i=0;i<55;i++){
-const a=Math.random()*Math.PI*2;
-const r=randomPosition(7,29);
-makeTree(Math.cos(a)*r,Math.sin(a)*r);
-}
-
-for(let i=0;i<35;i++){
-const a=Math.random()*Math.PI*2;
-const r=randomPosition(8,30);
-makeRock(Math.cos(a)*r,Math.sin(a)*r);
-}
-
-// PLAYER
-const player=new THREE.Group();
-
-const skin=new THREE.MeshStandardMaterial({color:0xc48c62});
-const clothes=new THREE.MeshStandardMaterial({color:0x3f6446});
-const dark=new THREE.MeshStandardMaterial({color:0x26352a});
-
-const body=new THREE.Mesh(
-new THREE.CapsuleGeometry(0.38,0.75,4,8),
-clothes
-);
-body.position.y=1.1;
-body.castShadow=true;
-player.add(body);
-
-const head=new THREE.Mesh(
-new THREE.SphereGeometry(0.3,16,16),
-skin
-);
-head.position.y=1.9;
-head.castShadow=true;
-player.add(head);
-
-const legs=[];
-for(let i=0;i<2;i++){
-const leg=new THREE.Mesh(
-new THREE.CylinderGeometry(0.13,0.15,0.7,8),
-dark
-);
-leg.position.set(i===0?-0.17:0.17,0.38,0);
-leg.castShadow=true;
-player.add(leg);
-legs.push(leg);
-}
-
-player.position.set(0,1,0);
-scene.add(player);
-
-// GAME SETTINGS
-const keys={};
-let velocityY=0;
-let onGround=true;
-let yaw=0;
-let pitch=0.3;
-let health=100;
-let hunger=100;
-let stamina=100;
-let wood=0;
-let stone=0;
-let started=false;
-let walkTime=0;
-
-window.addEventListener('keydown',e=>{
-keys[e.code]=true;
-if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
-
-if(e.code==='Space' && onGround && started){
-velocityY=8;
-onGround=false;
-}
-if(e.code==='KeyE' && started)collect();
-});
-
-window.addEventListener('keyup',e=>{
-keys[e.code]=false;
-});
-
-// MOUSE CAMERA
-document.addEventListener('mousemove',e=>{
-if(document.pointerLockElement===renderer.domElement){
-yaw-=e.movementX*0.0025;
-pitch=Math.max(-0.1,Math.min(0.9,pitch+e.movementY*0.002));
-}
-});
-
-// RESOURCE COLLECTION
-const raycaster=new THREE.Raycaster();
-
-function showMessage(text){
-const box=document.getElementById('message');
-box.textContent=text;
-box.style.display='block';
-clearTimeout(showMessage.timer);
-showMessage.timer=setTimeout(()=>box.style.display='none',1800);
-}
-
-function collect(){
-raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
-const objects=[...trees,...rocks];
-const hits=raycaster.intersectObjects(objects,true);
-
-if(!hits.length || hits[0].distance>5){
-showMessage('No resource nearby!');
-return;
-}
-
-let obj=hits[0].object;
-while(obj && !obj.userData.resource)obj=obj.parent;
-
-if(!obj || !objects.includes(obj))return;
-
-if(obj.userData.resource==='wood'){
-wood+=obj.userData.amount;
-showMessage('+5 WOOD COLLECTED');
-trees.splice(trees.indexOf(obj),1);
-}else{
-stone+=obj.userData.amount;
-showMessage('+3 STONE COLLECTED');
-rocks.splice(rocks.indexOf(obj),1);
-}
-
-scene.remove(obj);
-document.getElementById('wood').textContent=wood;
-document.getElementById('stone').textContent=stone;
-}
-
-// START GAME
-document.getElementById('play').addEventListener('click',()=>{
-started=true;
-document.getElementById('start').style.display='none';
-document.getElementById('hud').style.display='block';
-renderer.domElement.requestPointerLock?.();
-});
-
-document.addEventListener('pointerlockchange',()=>{
-if(started && document.pointerLockElement!==renderer.domElement){
-showMessage('Click game screen to resume mouse control');
-}
-});
-
-renderer.domElement.addEventListener('click',()=>{
-if(started && document.pointerLockElement!==renderer.domElement){
-renderer.domElement.requestPointerLock?.();
-}
-});
-
-// CAMERA
-
-const desiredCameraPosition = new THREE.Vector3();
-const cameraTarget = new THREE.Vector3();
-
-function updateCamera(dt = 0.016) {
-    const distance = 7;
-    const horizontal = Math.cos(pitch) * distance;
-
-    desiredCameraPosition.set(
-        player.position.x + Math.sin(yaw) * horizontal,
-        player.position.y + 2.4 + Math.sin(pitch) * distance,
-        player.position.z + Math.cos(yaw) * horizontal
-    );
-
-    camera.position.lerp(
-        desiredCameraPosition,
-        1 - Math.exp(-8 * dt)
-    );
-
-    cameraTarget.set(
-        player.position.x,
-        player.position.y + 1.3,
-        player.position.z
-    );
-
-    camera.lookAt(cameraTarget);
-}
-
-
-// GAME LOOP
-const clock=new THREE.Clock();
-
-function animate(){
-requestAnimationFrame(animate);
-const dt=Math.min(clock.getDelta(),0.05);
-
-water.position.y=-0.5+Math.sin(clock.elapsedTime*0.7)*0.06;
-
-if(started){
-const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-const direction=new THREE.Vector3();
-
-if(keys.KeyW)direction.add(forward);
-if(keys.KeyS)direction.sub(forward);
-if(keys.KeyD)direction.add(right);
-if(keys.KeyA)direction.sub(right);
-
-const moving=direction.length()>0;
-const running=keys.ShiftLeft && stamina>0 && moving;
-
-if(moving){
-direction.normalize();
-const speed=running?10:5;
-player.position.addScaledVector(direction,speed*dt);
-player.rotation.y=Math.atan2(direction.x,direction.z);
-walkTime+=dt*10;
-legs[0].rotation.x=Math.sin(walkTime)*0.6;
-legs[1].rotation.x=-Math.sin(walkTime)*0.6;
-
-if(running)stamina=Math.max(0,stamina-25*dt);
-else stamina=Math.min(100,stamina+12*dt);
-}else{
-stamina=Math.min(100,stamina+16*dt);
-legs.forEach(l=>l.rotation.x*=0.85);
-}
-
-// ISLAND BOUNDARY
-const limit = 36;
-
-player.position.x = THREE.MathUtils.clamp(
-    player.position.x, -limit, limit
-);
-
-player.position.z = THREE.MathUtils.clamp(
-    player.position.z, -limit, limit
-);
-
-// JUMP AND GRAVITY
-velocityY-=20*dt;
-player.position.y+=velocityY*dt;
-
-if(player.position.y<=1){
-player.position.y=1;
-velocityY=0;
-onGround=true;
-}
-
-// SURVIVAL
-hunger=Math.max(0,hunger-0.15*dt);
-
-document.getElementById('stamina').style.width=stamina+'%';
-document.getElementById('hunger').style.width=hunger+'%';
-document.getElementById('health').style.width=health+'%';
-
-updateCamera(dt);
-}
-
-renderer.render(scene,camera);
-}
-
-// RESIZE
-window.addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
-});
-
-updateCamera();
-animate();
-
-document.getElementById('loading').style.display='none';
-document.getElementById('start').style.display='grid';
-
-}catch(error){
-console.error(error);
-document.getElementById('loadingText').textContent='Game could not load.';
-const box=document.getElementById('error');
-box.style.display='block';
-box.textContent='Error: '+error.message+'. Check your internet connection and reload the page.';
-}
-})();
-</script>
-</body>
-</html>
+<div class="overlay" id="inventory">"""
+if needle not in s:
+    raise Exception("chat insertion point not found")
+s = s.replace(needle, chat_html, 1)
+
+# Add held inventory and food count display.
+s = s.replace(
+"const inventory={wood:0,stone:0,iron:0,sulfur:0};",
+"const inventory={wood:0,stone:0,iron:0,sulfur:0,awm:1,awmAmmo:20,cookedMeat:3,stoneItem:1};\n let equipped='awm';"
+)
+# Hide arms initially; add held prop model group with game-only abstract props.
+old = """ for(const side of [-1,1]){
+   const sleeve=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.34,4,8),viewSleeveMat);
+   sleeve.position.set(side*.31,-.43,-.62);sleeve.rotation.z=side*-.38;sleeve.rotation.x=-.22;viewArms.add(sleeve);
+   const hand=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),viewArmMat);
+   hand.position.set(side*.39,-.55,-.79);viewArms.add(hand);
+ }
+
+ const keys={}"""
+new = """ // Hands stay hidden unless an item is equipped.
+ const heldItem=new THREE.Group();camera.add(heldItem);
+ const heldMat=mat(0x303936,.8), heldWood=mat(0x765033), heldMetal=mat(0x59636a,.55,.35);
+ // AWM is represented as a stylized, non-functional game prop.
+ const stock=new THREE.Mesh(new THREE.BoxGeometry(.13,.16,.62),heldWood);
+ stock.position.set(.34,-.42,-.73);heldItem.add(stock);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.16,.14,.48),heldMat);
+ body.position.set(.34,-.34,-.91);heldItem.add(body);
+ const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.62,8),heldMetal);
+ barrel.rotation.x=Math.PI/2;barrel.position.set(.34,-.31,-1.38);heldItem.add(barrel);
+ const scope=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.22,10),heldMetal);
+ scope.rotation.x=Math.PI/2;scope.position.set(.34,-.20,-.95);heldItem.add(scope);
+ const stoneProp=new THREE.Mesh(new THREE.DodecahedronGeometry(.19,1),rockMat);
+ stoneProp.position.set(.34,-.42,-.78);stoneProp.scale.set(1,.8,1.15);heldItem.add(stoneProp);
+ const meatProp=new THREE.Mesh(new THREE.DodecahedronGeometry(.17,1),mat(0x9a4d2e));
+ meatProp.position.set(.34,-.42,-.78);meatProp.scale.set(1.1,.8,.85);heldItem.add(meatProp);
+ const itemParts={awm:[stock,body,barrel,scope],stone:[stoneProp],meat:[meatProp]};
+ function equipItem(item){
+   equipped=item;
+   viewArms.visible=false;
+   heldItem.visible=true;
+   Object.entries(itemParts).forEach(([name,parts])=>parts.forEach(part=>part.visible=name===item));
+   const labels={awm:'AWM',stone:'Stone',meat:'Cooked Meat'};
+   $('heldHint').textContent='HOLDING: '+(labels[item]||item.toUpperCase())+' · 1 AWM · 2 STONE · 3 MEAT · 4 EAT';
+ }
+ equipItem('awm');
+
+ const keys={}"""
+if old not in s:
+    raise Exception("held item insertion point not found")
+s = s.replace(old,new, 1)
+
+# Inventory rendering
+s = s.replace(
+"""     ['⛓','Iron Ore',inventory.iron],['🟡','Sulfur',inventory.sulfur],
+     ['🪓','Stone Hatchet',0],['⛏️','Stone Pickaxe',0],
+     ['🏠','Structures',buildings.length],['🍖','Food',0]""",
+"""     ['⛓','Iron Ore',inventory.iron],['🟡','Sulfur',inventory.sulfur],
+     ['🎯','AWM',inventory.awm],['📦','AWM Ammo',inventory.awmAmmo],
+     ['🍖','Cooked Meat',inventory.cookedMeat],['🪨','Held Stone',inventory.stoneItem],
+     ['🏠','Structures',buildings.length]"""
+)
+
+# Add helper functions before collect()
+needle = " const raycaster=new THREE.Raycaster();\n function collect(){"
+replace = """ const raycaster=new THREE.Raycaster();
+ function eatCookedMeat(){
+   if(inventory.cookedMeat<=0){toast('No cooked meat left');return;}
+   if(health>=100){toast('Health is already full');return;}
+   inventory.cookedMeat--;
+   health=Math.min(100,health+35);
+   hunger=Math.min(100,hunger+22);
+   refreshHUD();refreshInventory();toast('Cooked Meat used · Health restored');
+ }
+ function openChat(){
+   if(!started)return;
+   if($('chatPanel').style.display==='flex')return;
+   document.exitPointerLock?.();
+   $('chatPanel').style.display='flex';
+   $('chatInput').focus();
+ }
+ function closeChat(){
+   $('chatPanel').style.display='none';
+   if(started)requestMouse();
+ }
+ function sendChatMessage(){
+   const input=$('chatInput'),message=input.value.trim();
+   if(!message)return;
+   const line=document.createElement('div');
+   line.className='chat-line';
+   const name=document.createElement('b');name.textContent=playerName;
+   const body=document.createElement('span');body.textContent=message;
+   line.append(name,body);$('chatMessages').appendChild(line);
+   $('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+   input.value='';
+ }
+ $('chatForm').addEventListener('submit',e=>{e.preventDefault();sendChatMessage();inputFocusChat();});
+ function inputFocusChat(){$('chatInput').focus();}
+ $('chatClose').addEventListener('click',closeChat);
+ $('chatForm').addEventListener('click',e=>e.stopPropagation());
+ $('chatPanel').addEventListener('mousedown',e=>e.stopPropagation());
+ function collect(){"""
+if needle not in s:
+    raise Exception("helper insertion point not found")
+s = s.replace(needle, replace, 1)
+
+# Replace keydown handler to support chat and item selection/eating.
+start = s.index(" window.addEventListener('keydown',e=>{")
+end = s.index(" window.addEventListener('keyup'", start)
+new_handler = """ window.addEventListener('keydown',e=>{
+   if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
+   const chatOpen=$('chatPanel').style.display==='flex';
+   if(chatOpen){
+     if(e.code==='Escape'){e.preventDefault();closeChat();return;}
+     if(e.code==='Enter'){
+       e.preventDefault();
+       if(document.activeElement===$('chatInput'))sendChatMessage();
+       else $('chatInput').focus();
+     }
+     return;
+   }
+   if(['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
+   if(e.code==='Escape'){
+     if($('leaveConfirm').style.display==='flex')$('leaveConfirm').style.display='none';
+     else if($('inventory').style.display==='flex')closeOverlay('inventory');
+     else if($('mapOverlay').style.display==='flex')closeOverlay('mapOverlay');
+     else if($('building').style.display==='flex')closeOverlay('building');
+     else if(buildMode){buildMode=null;toast('Building cancelled');}
+     return;
+   }
+   if(e.code==='Enter'&&started){e.preventDefault();openChat();return;}
+   keys[e.code]=true;
+   if(!started)return;
+   if(e.code==='Space'&&onGround){velocityY=8.5;onGround=false;}
+   if(e.code==='KeyE'||e.code==='KeyF')collect();
+   if(e.code==='KeyI')toggleOverlay('inventory');
+   if(e.code==='KeyM'){toggleOverlay('mapOverlay');if($('mapOverlay').style.display==='flex')drawMap();}
+   if(e.code==='KeyB')toggleOverlay('building');
+   if(e.code==='Digit1'&&inventory.awm>0)equipItem('awm');
+   if(e.code==='Digit2'&&inventory.stoneItem>0)equipItem('stone');
+   if(e.code==='Digit3'&&inventory.cookedMeat>0)equipItem('meat');
+   if(e.code==='Digit4')eatCookedMeat();
+ });
+"""
+s = s[:start] + new_handler + s[end:]
+
+# Ensure player can click canvas to lock pointer; prevent UI clicks leaking.
+s = s.replace(
+"function requestMouse(){if(started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();}",
+"""function requestMouse(){
+   if(started&&document.pointerLockElement!==renderer.domElement){
+     const result=renderer.domElement.requestPointerLock?.();
+     if(result&&typeof result.catch==='function')result.catch(()=>toast('Click the game view to capture mouse'));
+   }
+ }"""
+)
+
+# Pointer lock click should not be required after chat send; closeChat re-locks on close.
+# Enter server call request lock directly from join click. Keep synchronous user activation.
+s = s.replace(
+"""   $('hud').style.display='block';started=true;refreshHUD();requestMouse();
+   toast('Welcome, '+playerName+' · '+selectedServer);""",
+"""   $('hud').style.display='block';started=true;refreshHUD();equipItem('awm');requestMouse();
+   toast('Welcome, '+playerName+' · Starter kit: AWM, ammo and cooked meat');"""
+)
+
+# Reset session item counts when returning to menu? leave as current session state resets on new session; reset here.
+s = s.replace(
+"""   started=false;buildMode=null;document.exitPointerLock?.();
+   $('leaveConfirm').style.display='none';""",
+"""   started=false;buildMode=null;document.exitPointerLock?.();
+   inventory.wood=0;inventory.stone=0;inventory.iron=0;inventory.sulfur=0;
+   inventory.awm=1;inventory.awmAmmo=20;inventory.cookedMeat=3;inventory.stoneItem=1;
+   health=100;hunger=100;stamina=100;refreshHUD();
+   $('leaveConfirm').style.display='none';"""
+)
+
+# Add explicit no-network disclaimer to chat.
+s = s.replace(
+'<div id="chatHint">Enter opens chat · Enter sends message · Esc closes chat</div>',
+'<div id="chatHint">Enter opens chat · Enter sends message · Esc closes chat · Local demo chat (online players need a server)</div>'
+)
+
+p.write_text(s, encoding="utf-8")
+print("Updated", len(s), "characters")
