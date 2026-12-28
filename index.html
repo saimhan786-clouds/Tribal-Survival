@@ -115,20 +115,41 @@ water.position.y=-0.5;
 scene.add(water);
 
 // ISLAND
-const island=new THREE.Mesh(new THREE.CylinderGeometry(35,39,5,96),grassMat);
-island.position.y=-1.5;
-island.receiveShadow=true;
-scene.add(island);
+// NATURAL OPEN WORLD TERRAIN
 
-const beach=new THREE.Mesh(new THREE.CylinderGeometry(37,40,1,96),sandMat);
-beach.position.y=-1.8;
-scene.add(beach);
+const terrainGeometry = new THREE.PlaneGeometry(75, 75, 120, 120);
 
-const ground=new THREE.Mesh(new THREE.CircleGeometry(34,96),grassMat);
-ground.rotation.x=-Math.PI/2;
-ground.position.y=1.02;
-ground.receiveShadow=true;
-scene.add(ground);
+const positions = terrainGeometry.attributes.position;
+
+for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const y = positions.getY(i);
+
+    const hills =
+        Math.sin(x * 0.12) * 1.8 +
+        Math.cos(y * 0.15) * 1.5 +
+        Math.sin((x + y) * 0.09) * 1.2;
+
+    const distance = Math.sqrt(x * x + y * y);
+    const centerFlat = Math.max(0, 1 - distance / 18);
+
+    positions.setZ(i, hills * (1 - centerFlat));
+}
+
+terrainGeometry.computeVertexNormals();
+
+const terrainMaterial = new THREE.MeshStandardMaterial({
+    color: 0x527d3d,
+    roughness: 1
+});
+
+const terrain = new THREE.Mesh(terrainGeometry, terrainMaterial);
+
+terrain.rotation.x = -Math.PI / 2;
+terrain.position.y = 1;
+terrain.receiveShadow = true;
+
+scene.add(terrain);
 
 // TREES
 const trees=[];
@@ -398,11 +419,15 @@ legs.forEach(l=>l.rotation.x*=0.85);
 }
 
 // ISLAND BOUNDARY
-const dist=Math.hypot(player.position.x,player.position.z);
-if(dist>32){
-player.position.x*=32/dist;
-player.position.z*=32/dist;
-}
+const limit = 36;
+
+player.position.x = THREE.MathUtils.clamp(
+    player.position.x, -limit, limit
+);
+
+player.position.z = THREE.MathUtils.clamp(
+    player.position.z, -limit, limit
+);
 
 // JUMP AND GRAVITY
 velocityY-=20*dt;
